@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospital Readmission Risk Predictor</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .container {
+            max-width: 900px;
+            margin-top: 30px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        h2 {
+            color: #333;
+            font-weight: 700;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        .form-control {
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            padding: 12px 15px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+            transform: translateY(-2px);
+        }
+        .form-label {
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 8px;
+        }
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 25px;
+            padding: 12px 30px;
+            font-size: 18px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+        .result-box {
+            margin-top: 30px;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        .high-risk {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a52);
+            color: white;
+        }
+        .low-risk {
+            background: linear-gradient(45deg, #51cf66, #40c057);
+            color: white;
+        }
+        .result-box h4 {
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+        .result-box p {
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+        #factorsList {
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+            padding: 15px;
+        }
+        #factorsList li {
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .row {
+            margin-bottom: 15px;
+        }
+        .tooltip-inner {
+            background-color: #667eea;
+        }
+        .tooltip-arrow::before {
+            border-top-color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2 class="text-center mb-4">Hospital Readmission Risk Predictor</h2>
+        
+        <form id="predictionForm">
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label>Age</label>
+                    <input type="number" class="form-control" name="age" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label>Gender</label>
+                    <select class="form-control" name="gender" required>
+                        <option value="M">Male</option>
+                        <option value="F">Female</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label>Length of Stay (days)</label>
+                    <input type="number" class="form-control" name="length_of_stay" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label>Prior Admissions Count</label>
+                    <input type="number" class="form-control" name="prior_admissions_count" required>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label>High Risk Medications Count</label>
+                    <input type="number" class="form-control" name="high_risk_medications_count" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label>Abnormal Vitals Count</label>
+                    <input type="number" class="form-control" name="abnormal_vitals_count" required>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label>Comorbidity Score</label>
+                    <input type="number" step="0.1" class="form-control" name="comorbidity_score" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label>Admission Type</label>
+                    <select class="form-control" name="admission_type" required>
+                        <option value="emergency">Emergency</option>
+                        <option value="elective">Elective</option>
+                        <option value="urgent">Urgent</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label>Discharge Disposition</label>
+                    <select class="form-control" name="discharge_disposition" required>
+                        <option value="home">Home</option>
+                        <option value="snf">Skilled Nursing Facility</option>
+                        <option value="rehab">Rehabilitation</option>
+                    </select>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Predict Readmission Risk</button>
+        </form>
+
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <p>Analyzing patient data...</p>
+        </div>
+
+        <div id="result" style="display: none;" class="result-box mt-4">
+            <h4>Prediction Results</h4>
+            <p><strong>Risk Level: </strong><span id="riskLevel"></span></p>
+            <p><strong>Risk Probability: </strong><span id="riskProbability"></span></p>
+            <div id="contributingFactors">
+                <h5>Top Contributing Factors:</h5>
+                <ul id="factorsList"></ul>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Initialize tooltips
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+
+        // Form validation
+        function validateForm() {
+            const inputs = document.querySelectorAll('input[required], select[required]');
+            let isValid = true;
+            inputs.forEach(input => {
+                if (!input.value.trim()) {
+                    input.classList.add('is-invalid');
+                    isValid = false;
+                } else {
+                    input.classList.remove('is-invalid');
+                }
+            });
+            return isValid;
+        }
+
+        document.getElementById('predictionForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            if (!validateForm()) {
+                alert('Please fill in all required fields.');
+                return;
+            }
+
+            // Show loading indicator
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('result').style.display = 'none';
+
+            // Collect form data
+            const formData = new FormData(e.target);
+            const data = {};
+            formData.forEach((value, key) => {
+                data[key] = ['age', 'length_of_stay', 'prior_admissions_count',
+                            'high_risk_medications_count', 'abnormal_vitals_count',
+                            'comorbidity_score'].includes(key) ? Number(value) : value;
+            });
+
+            // Send prediction request
+            fetch('/predict', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(result => {
+                // Hide loading
+                document.getElementById('loading').style.display = 'none';
+
+                // Display results with animation
+                document.getElementById('result').style.display = 'block';
+                document.getElementById('riskLevel').textContent = result.risk_level;
+                document.getElementById('riskProbability').textContent =
+                    (result.risk_probability * 100).toFixed(1) + '%';
+
+                // Update result box color
+                const resultBox = document.getElementById('result');
+                resultBox.className = 'result-box mt-4 ' +
+                    (result.risk_level === 'High' ? 'high-risk' : 'low-risk');
+
+                // Display contributing factors
+                const factorsList = document.getElementById('factorsList');
+                factorsList.innerHTML = '';
+                Object.entries(result.top_contributing_factors).forEach(([feature, importance]) => {
+                    const li = document.createElement('li');
+                    li.textContent = `${feature}: ${Math.abs(importance).toFixed(3)}`;
+                    factorsList.appendChild(li);
+                });
+
+                // Scroll to results
+                document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                document.getElementById('loading').style.display = 'none';
+                alert('Error making prediction. Please check your input and try again.');
+            });
+        });
+
+        // Add tooltips to form labels
+        document.addEventListener('DOMContentLoaded', function() {
+            const labels = document.querySelectorAll('label');
+            labels.forEach(label => {
+                label.setAttribute('data-bs-toggle', 'tooltip');
+                label.setAttribute('data-bs-placement', 'top');
+                switch(label.textContent.trim()) {
+                    case 'Age':
+                        label.setAttribute('title', 'Patient age in years');
+                        break;
+                    case 'Length of Stay (days)':
+                        label.setAttribute('title', 'Number of days patient stayed in hospital');
+                        break;
+                    case 'Prior Admissions Count':
+                        label.setAttribute('title', 'Number of previous hospital admissions');
+                        break;
+                    case 'High Risk Medications Count':
+                        label.setAttribute('title', 'Number of high-risk medications prescribed');
+                        break;
+                    case 'Abnormal Vitals Count':
+                        label.setAttribute('title', 'Number of abnormal vital signs recorded');
+                        break;
+                    case 'Comorbidity Score':
+                        label.setAttribute('title', 'Score indicating presence of other medical conditions (0-10)');
+                        break;
+                }
+            });
+        });
+    </script>
+</body>
+</html>
